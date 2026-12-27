@@ -5,3 +5,4 @@ var port = dialog.prompt("Port:");
 if (ip && port) {
     console.log("Connecting to " + ip + ":" + port);
 }
+

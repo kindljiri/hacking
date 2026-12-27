@@ -1,3 +1,22 @@
 #! /bin/sh
 
-socat -d -d TCP-LISTEN:8080 STDOUT
+VERSION='20261227'
+
+alias listIPifconfig="ifconfig | grep -B 1 'inet ' | cut -d: -f1| sed 's/[ \t]\+/ /g' | cut -d' ' -f3 | tr '\n' ' ' | sed 's/ -- /\n/g'"
+alias listIPip="ip -o -4 addr show | awk '{print $2, $4}'"
+
+#List all IP addresses of the system
+if command -v ip >/dev/null 2>&1; then
+    listIPip
+elif command -v ifconfig >/dev/null 2>&1; then
+    listIPifconfig
+else
+    echo "Neither ip nor ifconfig is installed" >&2
+fi
+
+if [ -n "$1" ]
+then
+    port=$1
+fi
+
+socat -d -d TCP-LISTEN:$port STDOUT

@@ -295,6 +295,230 @@ def Play(sound_file):
     file_name = sound_file
     codey.speaker.play_melody(file_name)
 
+def FindLine():
+    pass
+
+def FollowLine10():
+    speed = 5
+
+    #check if codey rocky is ready to run
+    while True:
+        if not codey.is_rocky_connected():
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+            break
+        time.sleep(0.5)
+
+    greyness = rocky.color_ir_sensor.get_greyness()
+    codey.display.show(str(greyness))
+
+    #wait for button A to start line following   
+    while True:
+        greyness = rocky.color_ir_sensor.get_greyness()
+        codey.display.show(str(greyness))
+        if codey.button_a.is_pressed():
+            print("DEBUG:button_a:menu_pos: " + menu_pos)
+            break
+        time.sleep(0.1)
+
+    #running rocky only when is the ground and not on edge
+    while rocky.color_ir_sensor.is_obstacle_ahead():
+        greyness = rocky.color_ir_sensor.get_greyness()
+        codey.display.show(str(greyness))
+        if greyness > 60:
+            rocky.forward(speed)
+        else:
+            rocky.stop()
+            angle = 0
+            while greyness < 60 and angle < 50:
+                angle += 1
+                rocky.turn_left_by_degree(angle, speed = 1)
+                greyness = rocky.color_ir_sensor.get_greyness()
+                codey.display.show(str(greyness))
+                if greyness < 60:
+                    rocky.turn_right_by_degree(angle*2, speed = 1) #to return to original direction
+                    greyness = rocky.color_ir_sensor.get_greyness()
+                    codey.display.show(str(greyness))
+            if angle >= 50:
+                rocky.turn_left_by_degree(angle, speed = 1) #to return to original direction
+                rocky.stop()
+                codey.display.show("Lost")
+                break
+
+
+        if not codey.is_rocky_connected():
+            rocky.stop()
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+        
+        if codey.button_b.is_pressed() or codey.button_c.is_pressed():
+                rocky.stop()
+                print("DEBUG:button_b:menu_pos: " + menu_pos)
+                codey.stop_other_scripts()
+                MainMenu()  
+
+def FollowLine20():
+    BASE_SPEED = 2
+    TARGET = 55      # Midpoint between white surface and black line readings
+    KP = 0.65        # Proportional gain: higher = sharper steering correction
+    last_error = 0  
+
+    #check if codey rocky is ready to run
+    while True:
+        if not codey.is_rocky_connected():
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+            break
+        time.sleep(0.5)
+    
+    greyness = rocky.color_ir_sensor.get_greyness()
+    codey.display.show(str(greyness))
+    
+    #wait for button A to start line following   
+    while True:
+        greyness = rocky.color_ir_sensor.get_greyness()
+        codey.display.show(str(greyness))
+        if codey.button_a.is_pressed():
+            print("DEBUG:button_a:menu_pos: " + menu_pos)
+            break
+        time.sleep(0.1)
+
+    while True:
+        # Read reflected light intensity (0-100); tune TARGET to your surface
+        reading = rocky.color_ir_sensor.get_greyness()
+        if reading < TARGET:
+            error = TARGET - reading
+        else:
+            error = 0
+
+        codey.display.show("E:" + str(error))
+
+        # Positive error steers one way, negative error steers the other
+        correction = KP * error
+        left_speed = BASE_SPEED + correction
+        right_speed = BASE_SPEED - correction
+        if left_speed > 10:
+            left_speed = 10
+        if left_speed < -10:
+            left_speed = -10
+        if right_speed > 10:
+            right_speed = 10
+        if right_speed < -10:
+            right_speed = -10
+
+        # Use differential wheel speeds if available in your firmware build,
+        # or adjust turn rate smoothly in your loop
+        rocky.drive(left_speed, right_speed)
+
+        last_error = error
+
+        if not codey.is_rocky_connected():
+            rocky.stop()
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+                
+        if codey.button_b.is_pressed() or codey.button_c.is_pressed():
+            rocky.stop()
+            print("DEBUG:button_b:menu_pos: " + menu_pos)
+            codey.stop_other_scripts()
+            MainMenu()
+
+        time.sleep(0.005)
+
+def FollowLine():
+    speed = 5
+
+    #check if codey rocky is ready to run
+    while True:
+        if not codey.is_rocky_connected():
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+            break
+        time.sleep(0.5)
+
+    greyness = rocky.color_ir_sensor.get_greyness()
+    codey.display.show(str(greyness))
+
+    #wait for button A to start line following   
+    while True:
+        if codey.button_a.is_pressed():
+            greyness = rocky.color_ir_sensor.get_greyness()
+            codey.display.show(str(greyness))
+            print("DEBUG:button_a:menu_pos: " + menu_pos)
+            time.sleep(0.1)
+            break
+
+    #running rocky only when is the ground and not on edge
+    while rocky.color_ir_sensor.is_obstacle_ahead():
+        greyness = rocky.color_ir_sensor.get_greyness()
+        codey.display.show(str(greyness))
+        if greyness > 60:
+            rocky.forward(speed)
+        else:
+            rocky.stop()
+            angle = 0
+            while greyness < 60 and angle < 50:
+                angle += 1
+                rocky.turn_left_by_degree(1, speed = 10)
+                greyness = rocky.color_ir_sensor.get_greyness()
+                codey.display.show(str(greyness))
+            if angle >= 50:    
+                rocky.turn_right_by_degree(angle, speed = 5) #to return to original direction
+                angle = 0
+                while greyness < 60 and angle < 50:
+                    angle += 1
+                    rocky.turn_right_by_degree(1, speed = 10)
+                    greyness = rocky.color_ir_sensor.get_greyness()
+                    codey.display.show(str(greyness))
+            if angle >= 50:
+                rocky.turn_left_by_degree(angle, speed = 5) #to return to original direction
+                rocky.stop()
+                codey.display.show("Lost")
+                break
+
+
+        if not codey.is_rocky_connected():
+            rocky.stop()
+            codey.led.show(255, 0, 0)
+            codey.display.show("R:NA") #Rocky not Available
+        elif not rocky.color_ir_sensor.is_obstacle_ahead(): #Not on ground or on edge 
+            rocky.stop()
+            codey.led.show(255, 165, 0)
+        else:
+            codey.led.show(0, 255, 0)
+        
+        time.sleep(0.1)
+        if codey.button_b.is_pressed() or codey.button_c.is_pressed():
+                rocky.stop()
+                print("DEBUG:button_b:menu_pos: " + menu_pos)
+                codey.stop_other_scripts()
+                MainMenu()   
+
 def IRDrive():
     speed = 10
     obstacle_detection = True
@@ -582,12 +806,13 @@ def DiceMenu():
 def MainMenu():
     global menu_pos
     menu_pos = "MainMenu"
+    codey.led.off()
 
     print("MainMenu")
     #codey.ir.send("MainMenu")
     codey.display.show("MainMenu")
 
-    menu = ["MainMenu", "IRDrive", "Battery", "DiceMenu", "NECIrDecoder", "SoundMenu", "IrBadge"]
+    menu = ["MainMenu", "IRDrive", "Battery", "DiceMenu", "NECIrDecoder", "SoundMenu", "IrBadge","FollowLine"]
     menu_index = 0
     pot_value = codey.potentiometer.get_value()
     menu_index = pot_value // 10
@@ -634,10 +859,12 @@ def MainMenu():
                 LoudnessMonitor()
             elif menu_pos == "MainMenu.IrBadge":
                 IrBadge()
+            elif menu_pos == "MainMenu.FollowLine":
+                FollowLine20()
 
 # GLOBAL VARIABLE DEFINITION
 menu_pos = "MainMenu"
-osVersion = "2.1.a"
+osVersion = "2.1.m"
     
 @event.start
 def start_cb():

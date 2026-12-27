@@ -15,6 +15,9 @@ except ImportError:
 ble = None
 ble_scan_results = []
 
+_IRQ_SCAN_RESULT = 5
+_IRQ_SCAN_DONE = 6
+
 def ble_init():
     global ble
     if not HAVE_BLE:
@@ -33,7 +36,7 @@ def _decode_name(adv):
             break
         ad_type = adv[i + 1]
         if ad_type in (0x08, 0x09):
-            return adv[i + 2:i + 1 + length].decode(errors="ignore")
+            return adv[i + 2:i + 1 + length].decode()
         i += 1 + length
     return ""
 
@@ -94,7 +97,7 @@ def _decode_txpower(adv):
 
 def ble_irq(event, data):
     global ble_scan_results
-    if event == bluetooth._IRQ_SCAN_RESULT:
+    if event == _IRQ_SCAN_RESULT:
         addr_type, addr, adv_type, rssi, adv_data = data
         mac = ubinascii.hexlify(addr, ":").decode()
         adv = bytes(adv_data)
@@ -102,7 +105,8 @@ def ble_irq(event, data):
         uuids = _decode_uuids(adv)
         flags = _decode_flags(adv)
         txp = _decode_txpower(adv)
-        ble_scan_results.append({
+        result = {
+            "timestamp":  time.time() + 946684800,  # convert to unix timestamp
             "mac": mac,
             "addr_type": addr_type,
             "rssi": rssi,
@@ -111,8 +115,15 @@ def ble_irq(event, data):
             "uuids": ",".join(uuids),
             "flags": flags,
             "txpower": txp,
-        })
-    elif event == bluetooth._IRQ_SCAN_DONE:
+        }
+        for index, existing in enumerate(ble_scan_results):
+            if existing["mac"] == mac:
+                if rssi > existing["rssi"]:
+                    ble_scan_results[index] = result
+                break
+        else:
+            ble_scan_results.append(result)
+    elif event == _IRQ_SCAN_DONE:
         pass
 
 def ble_scan(duration_ms=5000):

@@ -3,7 +3,22 @@
 alias getWlanNetAddress="ip a | grep 'inet' |grep 'wlan0' | sed 's/[ \t]\+/ /g' | cut -d' ' -f3"
 alias getWlanIP="ip a |grep 'inet' |grep 'wlan0' | sed 's/[ \t]\+/ /g' | cut -d' ' -f3 | cut -d'/' -f1" 
 
+port=8080
+
 myIP=$(getWlanIP)
 
-echo "Listen at $myIP port 8080"
-nc -lvp 8080
+if [ -n $1 ]
+then
+    port=$1
+fi
+
+#Simple listener
+echo "Listen at $myIP port $port"
+nc -lvp $port
+
+#With SSL
+#ncat --ssl -lvnp 8080
+
+#Advanced listener
+#rlwrap nc -lvp 8080
+

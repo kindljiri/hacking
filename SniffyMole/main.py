@@ -10,6 +10,8 @@ import smble
 import common
 import passiveSniffers
 
+UNIX_TO_MICROPYTHON_EPOCH = 946684800
+
 try:
     import bluetooth
     HAVE_BLE = True
@@ -246,6 +248,37 @@ def cmd_ping(args):
 def cmd_echo(args):
     return " ".join(args)
 
+def cmd_date(args):
+    if args:
+        return "ERR ARGS: date"
+
+    TZ = "+0000"  # UTC
+    
+    dt = machine.RTC().datetime()
+    #YYYY-
+    return "DATE={:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d} {}".format(
+        dt[0], dt[1], dt[2], dt[4], dt[5], dt[6], TZ
+    )
+
+def cmd_date_set(args):
+    if len(args) != 1:
+        return "ERR ARGS: date_set <epoch>"
+
+    try:
+        epoch = int(args[0])
+    except ValueError:
+        return "ERR BAD_EPOCH"
+
+    try:
+        if time.gmtime(0)[0] == 2000:
+            epoch -= UNIX_TO_MICROPYTHON_EPOCH
+        dt = time.gmtime(epoch)
+    except (OverflowError, ValueError):
+        return "ERR BAD_EPOCH"
+
+    machine.RTC().datetime((dt[0], dt[1], dt[2], dt[6], dt[3], dt[4], dt[5], 0))
+    return "RTC_SET={}".format(args[0])
+
 def cmd_info(args):
     import gc, time, network, os, sys, machine
 
@@ -367,16 +400,35 @@ def cmd_wifi_disconnect(args):
 #BLE Handlers
 
 def cmd_ble_scan(args):
+    repeat_cycle = 1
+    repeat_delay = 5000  # milliseconds
+    if len(args) >= 1:
+        try:
+            repeat_cycle = int(args[0])
+        except ValueError:
+            return "ERR ARGS: ble_scan [repeat_cycle] [repeat_delay_ms]"
+        
+    if len(args) >= 2:
+        try:
+            repeat_delay = int(args[1])*1000  # convert seconds to milliseconds
+        except ValueError:
+            return "ERR ARGS: ble_scan [repeat_cycle] [repeat_delay_ms]"
+
     if not HAVE_BLE:
         return "ERR NO_BLE"
-    res = smble.ble_scan()
-    common.write_line_usb("OK BLE_SCAN")
-    for dev in res:
-        line = (
-            "MAC={mac} TYPE={addr_type} RSSI={rssi} NAME={name} "
-            "UUIDS={uuids} FLAGS={flags} TXP={txpower} ADV_HEX={adv_hex}"
-        ).format(**dev)
-        common.write_line_usb(line)
+
+    for cycle in range(repeat_cycle):
+        res = smble.ble_scan()
+        common.write_line_usb("OK BLE_SCAN CYCLE={}/{}".format(cycle + 1, repeat_cycle))
+        for dev in res:
+            line = (
+                "EPOCH={timestamp} MAC={mac} TYPE={addr_type} RSSI={rssi} NAME={name} "
+                "UUIDS={uuids} FLAGS={flags} TXP={txpower} ADV_HEX={adv_hex}"
+            ).format(**dev)
+            common.write_line_usb(line)
+        if cycle < repeat_cycle - 1:
+            time.sleep_ms(repeat_delay)
+
     return "END"
 
 def cmd_ble_info(args):
@@ -604,6 +656,8 @@ def show_prompt():
 COMMANDS = {
     "ping": cmd_ping,
     "echo": cmd_echo,
+    "date": cmd_date,
+    "date_set": cmd_date_set,
     "info": cmd_info,
     "help": cmd_help,
 
@@ -642,7 +696,7 @@ COMMANDS = {
 
 MOTD = [
     "",
-    "   SniffyMole v2.0",
+    "   SniffyMole v2.1",
     "   SniffyMole — USB/UART Pentest Helper",
     "   Stay curious. Dig deeper.",
     ""

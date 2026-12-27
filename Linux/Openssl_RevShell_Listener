@@ -6,12 +6,17 @@ alias listIPifconfig="ifconfig | grep -B 1 'inet ' | cut -d: -f1| sed 's/[ \t]\+
 alias listIPip="ip -o -4 addr show | awk '{print $2, $4}'"
 
 #List all IP addresses of the system
-if command -v ip >/dev/null 2>&1; then
+#Not using commnd -v ip because it give treu but not check you have right to run it. So we check the exit code of the command instead.
+ip -a &>/dev/null
+if [ $? -eq 0 ]; then
     listIPip
-elif command -v ifconfig >/dev/null 2>&1; then
-    listIPifconfig
 else
-    echo "Neither ip nor ifconfig is installed" >&2
+    ifconfig >/dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        listIPifconfig
+    else
+        echo "Neither ip nor ifconfig is installed" >&2
+    fi
 fi
 
 port=8080
